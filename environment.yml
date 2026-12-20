@@ -1,0 +1,14 @@
+name: ecoli-pipeline
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - python=3.10
+  - sra-tools
+  - fastqc
+  - cutadapt
+  - spades
+  - quast
+  - prokka
+  - biopython

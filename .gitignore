@@ -1,0 +1,22 @@
+scripts/gene_validation.py
+results/
+
+# macOS / editor junk
+.DS_Store
+~$*.xlsx
+~$*.xls
+~$*.csv
+__pycache__/
+*.pyc
+.vscode/
+.venv/
+
+# raw sequencing data and Nextflow scratch space (for the assembly work)
+*.fastq
+*.fastq.gz
+*.fq
+*.fq.gz
+*.sra
+.nextflow/
+.nextflow.log*
+work/
