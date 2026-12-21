@@ -9,7 +9,10 @@ __pycache__/
 .venv/
 
 # raw and trimmed sequencing data
-data/
+data/raw/*
+!data/raw/.gitkeep
+data/trimmed/*
+!data/trimmed/.gitkeep
 *.fastq
 *.fastq.gz
 *.fq
@@ -17,7 +20,9 @@ data/
 *.sra
 
 # large pipeline outputs (keep the small summaries)
-results/assembly/
+results/assembly/*
+!results/assembly/.gitkeep
+results/logs/
 results/prokka/*
 !results/prokka/*.txt
 results/fastqc/*.zip
@@ -31,3 +36,6 @@ work/
 ecoli_*.log
 validate_*.log
 slurm-*.out
+
+# Slurm batch scripts (contain personal paths and email; sample is in SETUP_GUIDE.md)
+*.sbatch
