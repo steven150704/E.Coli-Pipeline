@@ -17,7 +17,7 @@ This guide explains how to install the software required to run the *E. coli* Ba
 
 This pipeline has been tested on:
 
-- **Northeastern University Explorer HPC cluster** (Linux, Slurm) — full run on SRR1030394
+- **HPC cluster** (Linux, Slurm) — full run on SRR1030394
 - **macOS Sequoia (Apple Silicon M4)** with Miniconda and Rosetta 2 — environment creation and development
 
 In both cases the Conda environment was created from `environment.yml`.
@@ -111,7 +111,7 @@ platform : osx-64
 
 ### Option C: Intel Mac, Linux, and WSL2
 
-No additional configuration is required.
+No additional configuration is required. This option has not yet been tested.
 
 ```bash
 conda env create -f environment.yml
@@ -146,6 +146,8 @@ Run the pipeline from the repository root. The scripts use relative paths, so ru
 ```bash
 bash scripts/run_pipeline.sh <SRA_ACCESSION>
 ```
+
+Use the accession number that you would like to run the pipeline on.
 
 ### On a Slurm cluster (recommended for the full dataset)
 
@@ -192,7 +194,7 @@ After the pipeline finishes, run the BLASTP validation script from the repositor
 python scripts/gene_validation.py
 ```
 
-This submits protein sequences to NCBI's remote BLAST service, so it needs internet access and takes several minutes per gene. On a cluster, run it as a batch job in the same way as the pipeline. Results are written to `results/blast_validation/gene_validation_results.csv`.
+This submits protein sequences to NCBI's remote BLAST service, so it needs internet access and takes several minutes per gene. On a cluster, run it as a batch job in the same way as the pipeline (change this line `bash scripts/run_pipeline.sh <SRA_ACCESSION>`). Results are written to `results/blast_validation/gene_validation_results.csv`.
 
 ---
 
