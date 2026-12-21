@@ -1,6 +1,3 @@
-scripts/gene_validation.py
-results/
-
 # macOS / editor junk
 .DS_Store
 ~$*.xlsx
@@ -11,12 +8,26 @@ __pycache__/
 .vscode/
 .venv/
 
-# raw sequencing data and Nextflow scratch space (for the assembly work)
+# raw and trimmed sequencing data
+data/
 *.fastq
 *.fastq.gz
 *.fq
 *.fq.gz
 *.sra
+
+# large pipeline outputs (keep the small summaries)
+results/assembly/
+results/prokka/*
+!results/prokka/*.txt
+results/fastqc/*.zip
+
+# Nextflow scratch space
 .nextflow/
 .nextflow.log*
 work/
+
+# Slurm job logs
+ecoli_*.log
+validate_*.log
+slurm-*.out
