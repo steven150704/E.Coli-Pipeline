@@ -60,6 +60,36 @@ def extract_target_sequences(gbk_path, gene_map):
 
 
 
+# run a BLAST search for the given protein sequence against the NCBI nr database
+def run_blast(sequence):
+    try:
+        result_handle = NCBIWWW.qblast("blastp", "nr", sequence) 
+        blast_record = NCBIXML.read(result_handle) # parse the BLAST results
+        result_handle.close() # close the handle to free resources
+
+        if not blast_record.alignments:  # check if there are any alignments
+            return None  # no hits found
+
+        top_hit = blast_record.alignments[0]  # get the top hit
+        top_hsp = top_hit.hsps[0] # get top hsp
+
+        percent_identity = (top_hsp.identities / top_hsp.align_length) * 100  # calculate percent identity
+        query_coverage = ((top_hsp.query_end - top_hsp.query_start + 1) / len(sequence)) * 100
+
+        # return a dictionary with relevant information about the top hit
+        return {
+            "hit_description" : top_hit.title,
+            "accession" : top_hit.accession,
+            "percent_identity" : percent_identity,
+            "query_coverage" : query_coverage,
+            "e_value" : top_hsp.expect,
+        }
+
+    except Exception as e:
+        print(f"Error running BLAST for sequence: {e}")
+        return None  # return None if there was an error    
+
+
 def main():
     pass
 if __name__ == "__main__":
