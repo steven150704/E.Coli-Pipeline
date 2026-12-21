@@ -34,7 +34,7 @@ R2="$RAW_DIR/${ACCESSION}_2.fastq" # assigns the path to the second read file (r
 
 # assess the quality of raw reads using FastQC
 echo "Running FastQC on raw reads"
-fastqc "$R1" "$R2" -o "$QC_DIR" # run FastQC on the raw reads and save the output to the QC_DIR
+fastqc "$R1" "$R2" --outdir "$QC_DIR" # run FastQC on the raw reads and save the output to the QC_DIR
 
 
 # trim bases with score below 20, discard reads shorter than 50 bases after trimming
@@ -55,7 +55,7 @@ echo "Running FastQC on trimmed reads"
 fastqc \
   "$TRIM_DIR/${ACCESSION}_1.trimmed.fastq" \
   "$TRIM_DIR/${ACCESSION}_2.trimmed.fastq" \
-  -o "$QC_DIR"
+  --outdir "$QC_DIR"
 
 # run SPAdes to assemble sequences from trimmed reads and save output to ASSEMBLY_DIR
 echo  "Assembling genome with SPAdes"
