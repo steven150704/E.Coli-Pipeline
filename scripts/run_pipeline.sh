@@ -80,8 +80,10 @@ prokka \
   --genus Escherichia \
   --species coli \
   --cpus "$THREADS" \
+  --centre XXX \
+  --compliant \
   --force \
-  "$ASSEMBLY_FASTA" 
+  "$ASSEMBLY_FASTA"
   #the input file for Prokka is the assembled genome in FASTA format
 
 echo ""
