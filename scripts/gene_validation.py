@@ -3,13 +3,18 @@ from Bio.Blast import NCBIWWW, NCBIXML
 import csv
 import time
 import os
+import sys
 
 
 #===================================================================================================================
 
 
 #define paths to i/o files
-gbk_path = "results/prokka/SRR1030394_fixed.gbk"
+if len(sys.argv) < 2:
+    print(f"Usage: python {sys.argv[0]} <SRA_ACCESSION>")
+    sys.exit(1)
+gbk_path = f"results/prokka/{sys.argv[1]}.gbk"
+
 output_csv = "results/blast_validation/gene_validation_results.csv"
 
 
@@ -95,7 +100,7 @@ def run_blast(sequence):
 
 def main():
     if not os.path.exists(gbk_path):
-        raise FileNotFoundError(f"{gbk_path} not found. Run the LOCUS fix or update gbk_path.")
+        raise FileNotFoundError(f"{gbk_path} not found. Check the accession and that Prokka finished.")
 
     # Make sure the output folder exists before we try to write to it
     os.makedirs(os.path.dirname(output_csv), exist_ok=True)
@@ -141,7 +146,7 @@ def main():
             writer.writerows(rows)
         print(f"Results written to {output_csv}")
     else:
-        print("No results to write to CSV. Check the gene_map and gbk_file_path for correctness.")
+        print("No results to write to CSV. Check the gene_map and gbk_path for correctness.")
     
   
 if __name__ == "__main__":
