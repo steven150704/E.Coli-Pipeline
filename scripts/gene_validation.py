@@ -42,6 +42,23 @@ def extract_target_sequences(gbk_path, gene_map):
 
                 if translation is None: # skip features with no protein sequence
                     continue  
+                for gene_name, prokka_name in gene_map.items():
+                    # don't overwrite an already-found match
+                    if gene_name in target_sequences:
+                        continue  
+                    if prokka_name.lower() in searchable_text:
+                        target_sequences[gene_name] = {              # keep locus_tag/product too
+                            "locus_tag": feature.qualifiers.get("locus_tag", ["unknown"])[0],
+                            "product": product,
+                            "sequence": translation,
+                        }
+
+    missing = set(gene_map) - set(target_sequences) # check if any genes were not found by comparing keys of what was found to the original gene_map
+    if missing:
+        print(f"Warning: could not find matches for: {missing}") #missing is what was not found
+    return target_sequences # return the dict of found genes with their sequences and other info
+
+
 
 def main():
     pass
