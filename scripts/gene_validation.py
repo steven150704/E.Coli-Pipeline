@@ -90,7 +90,59 @@ def run_blast(sequence):
         return None  # return None if there was an error    
 
 
+#===================================================================================================================
+
+
 def main():
-    pass
+    if not os.path.exists(gbk_path):
+        raise FileNotFoundError(f"{gbk_path} not found. Run the LOCUS fix or update gbk_path.")
+
+    # Make sure the output folder exists before we try to write to it
+    os.makedirs(os.path.dirname(output_csv), exist_ok=True)
+
+    # extract target seuqences using the function defined above
+    target_seq = extract_target_sequences(gbk_path, gene_map)
+    print(f"Found {len(target_seq)} target sequences of {len(gene_map)} genes of interest.")
+
+    rows = []
+    # Loop through each target sequence, run BLAST, and collect results
+    for i, (name, info) in enumerate(target_seq.items(), start=1):
+        if i > 1:
+            time.sleep(blast_delay)
+        print(f"Running BLAST for {name} ({i}/{len(target_seq)})") # give progress feedback to the user
+        blast_result = run_blast(info["sequence"])
+
+        # If no BLAST results were returned, print a warning and skip to the next gene
+        if blast_result is None:
+            print(f"No BLAST results for {name}.")
+            continue
+
+        # Append the results to the rows list for later writing to CSV
+        rows.append({
+            "gene_name": name,
+            "locus_tag": info["locus_tag"],
+            "product": info["product"],
+            "hit_description": blast_result["hit_description"],
+            "accession": blast_result["accession"],
+            "percent_identity": round(blast_result["percent_identity"], 1),
+            "query_coverage": round(blast_result["query_coverage"], 1),
+            "e_value": blast_result["e_value"],
+        })
+
+        print(f"Top hit for {name}: {blast_result['hit_description']} "
+              f"({blast_result['percent_identity']:.1f}% identity, "
+              f"{blast_result['query_coverage']:.1f}% coverage)\n")
+
+    # Write the results to a CSV file
+    if rows: # only write if there are results to write
+        with open(output_csv, "w", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=rows[0].keys())
+            writer.writeheader()
+            writer.writerows(rows)
+        print(f"Results written to {output_csv}")
+    else:
+        print("No results to write to CSV. Check the gene_map and gbk_file_path for correctness.")
+    
+  
 if __name__ == "__main__":
     main()
