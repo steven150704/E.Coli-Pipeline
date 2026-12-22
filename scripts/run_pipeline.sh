@@ -16,10 +16,10 @@ THREADS=8 #how many threads to use for multithreaded tools
 # folder paths for the pipeline
 RAW_DIR="data/raw"
 TRIM_DIR="data/trimmed"
-QC_DIR="results/fastqc"
-ASSEMBLY_DIR="results/assembly"
-QUAST_DIR="results/quast"
-PROKKA_DIR="results/prokka"
+QC_DIR="results/bash/fastqc"
+ASSEMBLY_DIR="results/bash/assembly"
+QUAST_DIR="results/bash/quast"
+PROKKA_DIR="results/bash/prokka"
 
 
 # create output directories 
