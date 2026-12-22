@@ -198,7 +198,7 @@ This submits protein sequences to NCBI's remote BLAST service, so it needs inter
 
 On a cluster, run it as a batch job by copying the batch script from the pipeline step above and changing the last line from `bash scripts/run_pipeline.sh <SRA_ACCESSION>` to `python -W ignore scripts/gene_validation.py`. The `-W ignore` flag hides harmless Biopython parser warnings about the GenBank file. This step needs far fewer resources than the pipeline, so `--cpus-per-task=1` and `--mem=4G` are enough.
 
-Results are written to `results/blast_validation/gene_validation_results.csv`.
+Results are written to `results/bash/blast_validation/gene_validation_results.csv`.
 
 ---
 
