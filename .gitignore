@@ -20,12 +20,12 @@ data/trimmed/*
 *.sra
 
 # large pipeline outputs (keep the small summaries)
-results/assembly/*
-!results/assembly/.gitkeep
-results/logs/
-results/prokka/*
-!results/prokka/*.txt
-results/fastqc/*.zip
+results/bash/assembly/*
+!results/bash/assembly/.gitkeep
+results/bash/logs/
+results/bash/prokka/*
+!results/bash/prokka/*.txt
+results/bash/fastqc/*.zip
 
 # Nextflow scratch space
 .nextflow/
