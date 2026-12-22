@@ -39,3 +39,9 @@ slurm-*.out
 
 # Slurm batch scripts (contain personal paths and email; sample is in SETUP_GUIDE.md)
 *.sbatch
+
+# QUAST: keep only the main report files
+results/bash/quast/*
+!results/bash/quast/report.txt
+!results/bash/quast/report.pdf
+!results/bash/quast/report.tsv
