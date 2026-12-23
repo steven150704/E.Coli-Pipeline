@@ -191,12 +191,12 @@ A successful run ends with `Pipeline complete.` in the log. Peak memory use for 
 After the pipeline finishes, run the BLASTP validation script from the repository root:
 
 ```bash
-python scripts/gene_validation.py
+python scripts/gene_validation.py SRR1030394
 ```
 
-This submits protein sequences to NCBI's remote BLAST service, so it needs internet access and takes several minutes per gene.
+This submits protein sequences to NCBI's remote BLAST service, so it needs internet access and takes several minutes per gene. Each search is given 30 minutes and retried once if NCBI stalls.
 
-On a cluster, run it as a batch job by copying the batch script from the pipeline step above and changing the last line from `bash scripts/run_pipeline.sh <SRA_ACCESSION>` to `python -W ignore scripts/gene_validation.py`. The `-W ignore` flag hides harmless Biopython parser warnings about the GenBank file. This step needs far fewer resources than the pipeline, so `--cpus-per-task=1` and `--mem=4G` are enough.
+On a cluster, run it as a batch job by copying the batch script from the pipeline step above and changing the last line from `bash scripts/run_pipeline.sh <SRA_ACCESSION>` to `python -W ignore scripts/gene_validation.py <SRA_ACCESSION>`. The `-W ignore` flag hides harmless Biopython parser warnings about the GenBank file. This step needs far fewer resources than the pipeline, so `--cpus-per-task=1` and `--mem=4G` are enough.
 
 Results are written to `results/bash/blast_validation/gene_validation_results.csv`.
 
@@ -259,4 +259,4 @@ Some FastQC builds accept only the long option. The pipeline script uses `--outd
 
 ### Biopython fails with `Did not recognise the LOCUS line layout`
 
-Prokka writes a malformed GenBank `LOCUS` line when SPAdes contig names are long. See the Known Issues section of the README for the fix applied before running `gene_validation.py`.
+Prokka writes a malformed GenBank `LOCUS` line when SPAdes contig names are long. `run_pipeline.sh` avoids this by running Prokka with `--centre XXX --compliant`. If you see this error on a `.gbk` file produced without those flags, rerun Prokka with them.
