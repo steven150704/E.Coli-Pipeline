@@ -32,8 +32,8 @@ gene_map = {
 blast_delay = 10
 
 # give up on a stuck BLAST search after this many seconds, then retry up to blast_retries times
-blast_timeout = 1800
-blast_retries = 2
+blast_timeout = 3600
+blast_retries = 1
 
 
 #===================================================================================================================
