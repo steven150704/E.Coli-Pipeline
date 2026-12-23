@@ -14,9 +14,9 @@ import signal
 if len(sys.argv) < 2:
     print(f"Usage: python {sys.argv[0]} <SRA_ACCESSION>")
     sys.exit(1)
-gbk_path = f"results/bash/prokka/{sys.argv[1]}.gbk"
+gbk_path = sys.argv[2] if len(sys.argv) > 2 else f"results/bash/prokka/{sys.argv[1]}.gbk"
 
-output_csv = "results/bash/blast_validation/gene_validation_results.csv"
+output_csv = sys.argv[3] if len(sys.argv) > 3 else "results/bash/blast_validation/gene_validation_results.csv"
 
 
 # genes to validate and names in prokka output
