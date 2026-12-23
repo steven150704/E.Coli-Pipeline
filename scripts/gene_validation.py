@@ -4,6 +4,7 @@ import csv
 import time
 import os
 import sys
+import signal
 
 
 #===================================================================================================================
@@ -29,6 +30,10 @@ gene_map = {
 
 # create delay between BLAST sumbissions to avoid NCBI rate-limiting
 blast_delay = 10
+
+# give up on a stuck BLAST search after this many seconds, then retry up to blast_retries times
+blast_timeout = 1800
+blast_retries = 2
 
 
 #===================================================================================================================
@@ -65,34 +70,54 @@ def extract_target_sequences(gbk_path, gene_map):
 
 
 
+# raised when a BLAST attempt runs longer than blast_timeout
+class BlastTimeout(Exception):
+    pass
+
+
+def _on_timeout(signum, frame):
+    raise BlastTimeout()
+
+
 # run a BLAST search for the given protein sequence against the NCBI nr database
 def run_blast(sequence):
-    try:
-        result_handle = NCBIWWW.qblast("blastp", "nr", sequence) 
-        blast_record = NCBIXML.read(result_handle) # parse the BLAST results
-        result_handle.close() # close the handle to free resources
+    signal.signal(signal.SIGALRM, _on_timeout)
+    for attempt in range(1, blast_retries + 1):
+        signal.alarm(blast_timeout)  # abandon this attempt if it takes too long
+        try:
+            result_handle = NCBIWWW.qblast("blastp", "nr", sequence)
+            blast_record = NCBIXML.read(result_handle) # parse the BLAST results
+            result_handle.close() # close the handle to free resources
+            signal.alarm(0)  # finished in time, cancel the timer
 
-        if not blast_record.alignments:  # check if there are any alignments
-            return None  # no hits found
+            if not blast_record.alignments:  # check if there are any alignments
+                return None  # no hits found
 
-        top_hit = blast_record.alignments[0]  # get the top hit
-        top_hsp = top_hit.hsps[0] # get top hsp
+            top_hit = blast_record.alignments[0]  # get the top hit
+            top_hsp = top_hit.hsps[0] # get top hsp
 
-        percent_identity = (top_hsp.identities / top_hsp.align_length) * 100  # calculate percent identity
-        query_coverage = ((top_hsp.query_end - top_hsp.query_start + 1) / len(sequence)) * 100
+            percent_identity = (top_hsp.identities / top_hsp.align_length) * 100  # calculate percent identity
+            query_coverage = ((top_hsp.query_end - top_hsp.query_start + 1) / len(sequence)) * 100
 
-        # return a dictionary with relevant information about the top hit
-        return {
-            "hit_description" : top_hit.title,
-            "accession" : top_hit.accession,
-            "percent_identity" : percent_identity,
-            "query_coverage" : query_coverage,
-            "e_value" : top_hsp.expect,
-        }
+            # return a dictionary with relevant information about the top hit
+            return {
+                "hit_description" : top_hit.title,
+                "accession" : top_hit.accession,
+                "percent_identity" : percent_identity,
+                "query_coverage" : query_coverage,
+                "e_value" : top_hsp.expect,
+            }
 
-    except Exception as e:
-        print(f"Error running BLAST for sequence: {e}")
-        return None  # return None if there was an error    
+        except BlastTimeout:
+            print(f"BLAST attempt {attempt}/{blast_retries} timed out after {blast_timeout} s")
+        except Exception as e:
+            signal.alarm(0)
+            print(f"Error running BLAST for sequence (attempt {attempt}/{blast_retries}): {e}")
+
+        if attempt < blast_retries:
+            time.sleep(blast_delay)  # short pause before trying again
+
+    return None  # return None if every attempt failed
 
 
 #===================================================================================================================
