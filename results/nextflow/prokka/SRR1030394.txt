@@ -1,0 +1,9 @@
+organism: Escherichia coli strain 
+contigs: 164
+bases: 4591778
+CDS: 4249
+gene: 4360
+rRNA: 23
+repeat_region: 2
+tRNA: 87
+tmRNA: 1
