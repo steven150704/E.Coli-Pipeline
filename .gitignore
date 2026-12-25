@@ -1,3 +1,4 @@
+```gitignore
 # macOS / editor junk
 .DS_Store
 ~$*.xlsx
@@ -19,13 +20,21 @@ data/trimmed/*
 *.fq.gz
 *.sra
 
-# large pipeline outputs (keep the small summaries)
+# Bash pipeline: large outputs and intermediate files
 results/bash/assembly/*
 !results/bash/assembly/.gitkeep
 results/bash/logs/
 results/bash/prokka/*
 !results/bash/prokka/*.txt
 results/bash/fastqc/*.zip
+
+# Nextflow pipeline: large outputs and intermediate files
+results/nextflow/assembly/*
+!results/nextflow/assembly/.gitkeep
+results/nextflow/prokka/*
+!results/nextflow/prokka/*.txt
+results/nextflow/fastqc/*.zip
+results/nextflow/logs/
 
 # Nextflow scratch space
 .nextflow/
@@ -35,13 +44,23 @@ work/
 # Slurm job logs
 ecoli_*.log
 validate_*.log
+nf_resume_*.log
 slurm-*.out
 
-# Slurm batch scripts (contain personal paths and email; sample is in SETUP_GUIDE.md)
-*.sbatch
+# Slurm batch scripts (contain personal paths and email)
+/scripts/sbatch/
 
-# QUAST: keep only the main report files
+# QUAST: keep only main report files
 results/bash/quast/*
 !results/bash/quast/report.txt
 !results/bash/quast/report.pdf
 !results/bash/quast/report.tsv
+
+results/nextflow/quast/*
+!results/nextflow/quast/report.txt
+!results/nextflow/quast/report.pdf
+!results/nextflow/quast/report.tsv
+
+# Experimental concurrent BLAST script
+scripts/gene_validation_concurrent.py
+```
