@@ -1,179 +1,253 @@
 # E. coli Bacterial Genomics Pipeline
 
-An end-to-end bacterial genomics pipeline that takes a public sequencing run from the NCBI SRA, assembles and annotates the genome, and checks selected annotated genes against NCBI's protein database. It was run on *E. coli* K-12 MG1655 paired-end Illumina reads (SRA run **SRR1030394**) on HPC cluster (Slurm).
+An end-to-end bacterial genomics pipeline that downloads public sequencing data from the NCBI Sequence Read Archive (SRA), performs read quality control and trimming, assembles and annotates a bacterial genome, and validates selected annotated genes using NCBI BLASTP.
 
-```
-SRA download → read QC → adapter/quality trimming → read QC → assembly → assembly QC → annotation → BLAST gene validation
-```
+The pipeline was developed using *Escherichia coli* K-12 MG1655 paired-end Illumina sequencing reads (SRA accession **SRR1030394**) and was run on Northeastern University's Explorer high-performance computing (HPC) cluster.
 
----
+Two implementations are included:
+
+- **Bash pipeline:** The original implementation, using individual command-line tools and shell scripts to execute each analysis stage.
+- **Nextflow pipeline:** A DSL2 workflow implementation that organizes the same analysis stages into modular processes and supports execution through Slurm.
 
 ## Pipeline Overview
 
-| # | Stage | Tool | Version | What it does |
-|---|-------|------|---------|--------------|
-| 1 | Download | SRA Toolkit (`fasterq-dump`) | 3.4.1 | Downloads the run and splits it into paired FASTQ files |
-| 2 | Raw read QC | FastQC | 0.13.0 | Per-base quality, adapter content, length and GC reports |
-| 3 | Trimming | Cutadapt | 5.2 | Removes Illumina adapters, trims bases below Q20 from both ends, drops reads shorter than 50 bp |
-| 4 | Trimmed read QC | FastQC | 0.13.0 | Confirms the effect of trimming |
-| 5 | Assembly | SPAdes (`--isolate`) | 4.0.0 | De novo genome assembly |
-| 6 | Assembly QC | QUAST | 5.3.0 | Contig counts, N50, total length, GC |
-| 7 | Annotation | Prokka | 1.15.6 | Predicts genes and assigns functions |
-| 8 | Gene validation | Biopython + NCBI BLASTP | 1.88 | Searches five genes of interest against `nr` |
+Both implementations follow the same general workflow:
 
-Stages 1–7 are run by `scripts/run_pipeline.sh`. Stage 8 is `scripts/gene_validation.py`. All software is installed from `environment.yml` (Python 3.10).
+`SRA download → Read QC → Adapter and quality trimming → Trimmed read QC → Genome assembly → Assembly QC → Genome annotation → BLAST gene validation`
 
----
+### Software and Tools
+
+| Stage | Tool | Purpose |
+|---|---|---|
+| Read download | SRA Toolkit 3.4.1 | Download paired-end sequencing reads from NCBI SRA |
+| Initial quality control | FastQC 0.13.0 | Evaluate raw sequencing read quality |
+| Read trimming | Cutadapt 5.2 | Remove adapter sequences and low-quality bases |
+| Post-trimming quality control | FastQC 0.13.0 | Evaluate read quality after trimming |
+| Genome assembly | SPAdes 4.0.0 | Perform de novo genome assembly using the `--isolate` option |
+| Assembly quality control | QUAST 5.3.0 | Evaluate assembly statistics and quality |
+| Genome annotation | Prokka 1.15.6 | Annotate assembled contigs |
+| Gene validation | Biopython 1.88 and NCBI BLASTP | Compare selected annotated protein sequences against NCBI's protein database |
+
+Software dependencies are managed through the Conda environment defined in `environment.yml`.
 
 ## Repository Structure
 
-```
-E.Coli-Pipeline/
-├── scripts/
-│   ├── run_pipeline.sh          # stages 1-7
-│   └── gene_validation.py       # stage 8
+```text
+Ecoli_Pipeline/
 ├── data/
-│   ├── raw/                     # downloaded reads (not tracked)
-│   └── trimmed/                 # trimmed reads (not tracked)
+│   ├── raw/
+│   └── trimmed/
+├── images/
+│   ├── fastqc_before.png
+│   ├── fastqc_after.png
+│   └── quast_report.png
+├── scripts/
+│   ├── gene_validation.py
+│   └── run_pipeline.sh
+├── nextflow/
+│   ├── main.nf
+│   ├── nextflow.config
+│   └── modules/
+│       ├── cutadapt.nf
+│       ├── download.nf
+│       ├── fastqc.nf
+│       ├── prokka.nf
+│       ├── quast.nf
+│       ├── spades.nf
+│       └── validate.nf
 ├── results/
-│   └── bash/
-│       ├── fastqc/              # FastQC reports (.html tracked)
-│       ├── assembly/            # SPAdes output (not tracked)
-│       ├── quast/               # QUAST report (main report files tracked)
-│       ├── prokka/              # annotation (summary .txt tracked)
-│       ├── blast_validation/    # gene validation table (tracked)
-│       └── logs/                # job and trimming logs (not tracked)
-├── images/                      # figures used in this README
+│   ├── bash/
+│   │   ├── assembly/
+│   │   ├── blast_validation/
+│   │   ├── fastqc/
+│   │   ├── logs/
+│   │   ├── prokka/
+│   │   └── quast/
+│   └── nextflow/
+│       ├── assembly/
+│       ├── blast_validation/
+│       ├── fastqc/
+│       ├── logs/
+│       ├── prokka/
+│       └── quast/
 ├── environment.yml
 ├── SETUP_GUIDE.md
 └── README.md
 ```
 
-Large intermediate files (FASTQ, assembly graphs, annotation files other than the summary) are generated by the pipeline but excluded from version control via `.gitignore`.
+Large sequencing files, intermediate files, and selected pipeline outputs are excluded from Git tracking through `.gitignore`. HPC-specific Slurm scripts and local configuration files are also excluded.
 
----
+## Running the Pipeline
 
-## Quick Start
+Detailed setup instructions, including HPC configuration and Slurm execution, are provided in [SETUP_GUIDE.md](SETUP_GUIDE.md).
 
-Full installation instructions for HPC (Slurm), Apple Silicon and Linux are in [SETUP_GUIDE.md](SETUP_GUIDE.md).
+### 1. Environment Setup
+
+Clone the repository and create the Conda environment:
 
 ```bash
-git clone https://github.com/steven150704/E.Coli-Pipeline
-cd E.Coli-Pipeline
+git clone https://github.com/steven150704/E.Coli-Pipeline.git
+cd Ecoli_Pipeline
+
 conda env create -f environment.yml
 conda activate ecoli-pipeline
+```
 
-# stages 1-7: pass the SRA accession
+### 2. Bash Implementation
+
+The original Bash implementation runs the first seven stages through `scripts/run_pipeline.sh`. Gene validation is then performed separately using `scripts/gene_validation.py`.
+
+Run from the repository root:
+
+```bash
 bash scripts/run_pipeline.sh SRR1030394
-
-# stage 8: BLAST validation (needs internet access)
 python scripts/gene_validation.py SRR1030394
 ```
 
-Run both commands from the repository root; the scripts use relative paths. The scripts use 8 threads by default (`THREADS` in `run_pipeline.sh`). On a compute node the full run on SRR1030394 takes about an hour, and SPAdes peaks at roughly 5 GB of memory.
+The Bash pipeline uses eight threads by default. This can be adjusted through the `THREADS` environment variable.
 
----
+A complete run takes approximately one hour, with SPAdes requiring the greatest memory allocation (approximately 5 GB).
+
+### 3. Nextflow Implementation
+
+The Nextflow implementation uses DSL2 to organize the workflow into individual modules. Each module defines a process for a specific analysis stage, while `main.nf` connects the processes into the complete workflow.
+
+The workflow uses Conda for software dependencies and supports execution through the Slurm scheduler on Northeastern's Explorer HPC cluster.
+
+Run the workflow from the repository root:
+
+```bash
+nextflow run nextflow/main.nf -profile slurm -ansi-log false
+```
+
+To resume a previously executed workflow and reuse successfully completed processes:
+
+```bash
+nextflow run nextflow/main.nf -profile slurm -resume -ansi-log false
+```
+
+The default SRA accession and output directory are defined in `nextflow/nextflow.config`. The workflow publishes results under `results/nextflow/`.
+
+Nextflow manages process execution, dependencies, and intermediate files. Successfully completed processes can be reused when a workflow is resumed, avoiding unnecessary reruns of upstream analysis stages.
 
 ## Results
 
-### Read quality and trimming
+The following results describe the analysis of *E. coli* K-12 MG1655 using accession **SRR1030394**.
 
-SRR1030394 contains **2,720,956 read pairs**, with raw read lengths ranging from 32 to 251 bp.
+### Sequencing Data
 
-![FastQC per-base quality of read 2, before trimming](images/fastqc_before.png)
-![FastQC per-base quality of read 2, after trimming](images/fastqc_after.png)
+The SRA run contained:
 
-| | Read 1 | Read 2 |
-|---|---|---|
-| Mean read length, raw → trimmed | 242 → 238 bp | 243 → 221 bp |
-| Total bases, raw → trimmed | 660.2 → 643.1 Mbp | 661.8 → 597.4 Mbp |
-| Adapter content (FastQC) | pass | pass |
-| Per-base quality (FastQC), raw → trimmed | pass → pass | fail → warn |
+- **2,720,956 paired-end read pairs**
+- Raw read lengths ranging from **32–251 bp**
 
-- Adapter content was negligible in both reads, so adapter removal affected few reads.
-- Read 2 is the lower-quality of the two - median quality falls below Q20 near the 3' end (around 220–235 bp). Quality trimming fixed most of this, moving the per-base quality check from fail to warn.
-- Cutadapt kept **2,693,392 of 2,720,956 read pairs (99.0%)**. Adapters were found in 43,548 read 1 reads (1.6%) and 34,125 read 2 reads (1.3%), 75,010,900 bp (5.7%) were quality-trimmed, and 1,240,556,466 bp (93.8%) of the input bases were retained.
-- The remaining FastQC warnings (per-base sequence content, per-sequence GC, length distribution, duplication levels) are the same before and after trimming.
+### Read Quality Control and Trimming
 
-### Assembly
+FastQC was used to evaluate sequencing quality before and after trimming. Cutadapt removed adapter sequences and low-quality bases.
 
-![QUAST report](images/quast_report.png)
+A total of **2,693,392 read pairs (99.0%)** were retained following trimming.
 
-SPAdes produced 181 contigs in total, 63 of them at least 500 bp. QUAST statistics for contigs of 500 bp or longer:
+The FastQC reports showed improvements in read quality following adapter and quality trimming.
 
-| Metric | Value |
-|---|---|
-| Contigs (≥ 500 bp) | 63 |
-| Contigs (all) | 181 |
-| Total length (≥ 500 bp) | 4,558,617 bp |
-| Total length (all contigs) | 4,594,355 bp |
+**Before trimming**
+
+![FastQC before trimming](images/fastqc_before.png)
+
+**After trimming**
+
+![FastQC after trimming](images/fastqc_after.png)
+
+### Genome Assembly
+
+SPAdes was used to assemble the trimmed paired-end reads with the `--isolate` option.
+
+QUAST was used to evaluate the resulting assembly.
+
+| Assembly statistic | Result |
+|---|---:|
+| Total contigs | 181 |
+| Contigs ≥500 bp | 63 |
+| Total length (contigs ≥500 bp) | 4,558,617 bp |
+| Total assembly length | 4,594,355 bp |
 | Largest contig | 414,105 bp |
 | N50 | 165,107 bp |
 | N90 | 57,161 bp |
-| L50 / L90 | 10 / 29 |
+| L50 | 10 |
+| L90 | 29 |
 | GC content | 50.74% |
 | auN | 173,552.8 |
 | N's per 100 kbp | 0.00 |
 
-The total length is in line with the ~4.6 Mbp *E. coli* K-12 MG1655 reference genome, and the GC content matches the expected ~50.8%.
+**QUAST assembly report**
 
-### Annotation
+![QUAST report](images/quast_report.png)
 
-Prokka (genus *Escherichia*, species *coli*) annotated the 164 contigs of at least 200 bp, covering 4,591,778 bp:
+### Genome Annotation
 
-| Feature | Count |
-|---|---|
+Prokka was used to annotate the assembled contigs.
+
+The annotation included:
+
+| Annotation statistic | Result |
+|---|---:|
+| Contigs ≥200 bp | 164 |
+| Total annotated sequence length | 4,591,778 bp |
 | CDS | 4,249 |
-| gene | 4,360 |
+| Total genes | 4,360 |
 | tRNA | 87 |
 | rRNA | 23 |
 | tmRNA | 1 |
-| repeat region | 2 |
+| Repeat regions | 2 |
 
-37 annotated features have "transposase" in their product name.
+A total of 37 annotated features contained a transposase-related product.
 
-Prokka is run with `--centre XXX --compliant`, which renames contigs to short sequential IDs and drops contigs shorter than 200 bp. This keeps the GenBank file valid for Biopython (long SPAdes contig names otherwise produce a malformed `LOCUS` line). Locus tags (here prefixed `JMNPJCBC_`) are generated by Prokka and differ between inputs.
+Prokka was run with the `--centre XXX` and `--compliant` options. Contigs shorter than 200 bp were excluded from annotation, and contigs were renamed sequentially. The annotation used the locus tag prefix `JMNPJCBC_`.
 
-### Gene validation (BLASTP)
+### BLAST Gene Validation
 
-Five genes of interest were pulled from the annotated GenBank file by name and searched with BLASTP against NCBI `nr`: two β-lactamases (AmpC, TEM), the hemolysin HlyE, the toxin MazF, and an insertion-sequence transposase (ISNCY family). Each search reports the top hit, percent identity, query coverage and e-value.
+Five selected annotated protein sequences were compared against NCBI's non-redundant protein database using BLASTP.
 
-The searches were run against NCBI `nr` on **2026-12-20**.
+The Python validation script uses Biopython to extract protein translations from the Prokka GenBank annotation file and submit the selected sequences to NCBI. The script runs the five searches sequentially and includes a 10-second delay between requests.
 
-| Gene | Locus tag | Prokka product | Top hit | Identity | Query coverage | E-value |
-|---|---|---|---|---|---|---|
-| AmpC β-lactamase | JMNPJCBC_00531 | Beta-lactamase | BlaEC family class C β-lactamase, *E. coli* (HHU3501822.1) | 100.0% | 100.0% | 0.0 |
-| TEM β-lactamase | JMNPJCBC_03222 | Beta-lactamase TEM | class A β-lactamase, *Vibrio parahaemolyticus* (RFD70173.1) | 99.6% | 100.0% | 1.5e-179 |
-| HlyE (hemolysin E) | JMNPJCBC_01680 | Hemolysin E, chromosomal | hemolytic protein Hly, *E. coli* (AAB07048.1) | 100.0% | 100.0% | 0.0 |
-| MazF toxin | JMNPJCBC_00867 | Endoribonuclease toxin MazF | Endoribonuclease MazF, *E. coli* K-12 (PDB 5CK9_A) | 100.0% | 100.0% | 5.3e-77 |
-| ISNCY transposase | JMNPJCBC_00999 | ISNCY family transposase ISSen7 | ISNCY family transposase, *Escherichia* (WP_000140592.1) | 100.0% | 100.0% | 0.0 |
+The following results summarize the top BLAST matches:
 
-Full hit lists are in `results/bash/blast_validation/gene_validation_results.csv`. 
+| Target gene | Locus tag | Top match | Percent identity | Query coverage | E-value |
+|---|---|---|---:|---:|---:|
+| AmpC beta-lactamase | JMNPJCBC_00531 | BlaEC family class C beta-lactamase | 100.0% | 100.0% | 0.0 |
+| MazF toxin | JMNPJCBC_00867 | Endoribonuclease MazF | 100.0% | 100.0% | 5.30 × 10⁻⁷⁷ |
+| ISNCY transposase | JMNPJCBC_00999 | ISNCY family transposase | 100.0% | 100.0% | 0.0 |
+| Hemolysin E | JMNPJCBC_01680 | Hemolytic protein Hly | 100.0% | 100.0% | 0.0 |
+| TEM beta-lactamase | JMNPJCBC_03222 | Class A beta-lactamase | 99.6% | 100.0% | 1.46 × 10⁻¹⁷⁹ |
 
-**Interpretation of the results:**
+The results show strong sequence similarity for the selected targets. However, a high-scoring BLAST match does not independently establish gene identity or biological function.
 
-- **AmpC and MazF** match *E. coli* proteins at 100% identity over the full length. The MazF hits are *E. coli* K-12 structures.
-- **TEM:** the best hit is a class A β-lactamase at 99.6% identity, which is not labelled TEM and is not an exact match. The search confirms a class A β-lactamase, not a specific TEM variant. TEM β-lactamases are usually plasmid-borne and are not part of the reference K-12 MG1655 genome, so this gene is worth following up (for example, by examining the surrounding contig for plasmid markers) before drawing conclusions about the sample.
-- **HlyE:** the 100% hits include entries labelled as the *E. coli* K-12 silent hemolysin SheA, so the presence of the gene does not by itself indicate hemolytic activity.
-- **ISNCY transposase:** the 100% hits include the *E. coli* K-12 MG1655 protein RpnE (an "inactive recombination-promoting nuclease-like protein"), so the "transposase" label does not necessarily mean an active transposon. Several annotated CDS match the name; only the first (ISSen7) was searched.
+In particular, the TEM beta-lactamase sequence's top match was annotated as a class A beta-lactamase from *Vibrio parahaemolyticus*, rather than a specifically identified TEM enzyme. Similarly, the ISNCY transposase search returned related RpnE records among its matches. These results illustrate why BLAST output should be interpreted alongside annotation and biological context.
 
-NCBI's BLAST service can be slow. `gene_validation.py` gives each search 30 minutes and retries once if it times out.
+The complete BLAST results, including hit descriptions and accession identifiers, are available in:
 
----
+- `results/bash/blast_validation/gene_validation_results.csv`
+- `results/nextflow/blast_validation/gene_validation_results.csv`
 
-## Notes and Limitations
+Both implementations successfully completed gene validation. The resulting CSV files were compared and found to be identical.
 
-- **Unpinned environment.** `environment.yml` does not pin versions. The versions in the table above are the ones used for the reported results; install them explicitly if exact reproduction matters.
-- **Name-based gene matching.** `gene_validation.py` selects the first annotated CDS whose product or gene name contains the target name. Where several CDS match (for example transposases), only the first is searched.
-- **Annotation is automated.** Prokka assigns functions by similarity; the BLAST step is a sanity check on a few genes, not a full validation of the annotation.
-- **Remote BLAST** requires internet access from the machine running the script, and results can vary slightly with NCBI database updates.
+NCBI BLAST requests can take several minutes or longer to complete. The Nextflow `VALIDATE` process is configured to retry once if the process fails.
 
----
+## Implementation Notes and Limitations
+
+- **Reference-based annotation:** Prokka relies on existing reference databases and automated annotation, so predicted gene functions should be interpreted with appropriate caution.
+- **Gene selection:** The validation script uses name-based matching to identify selected annotated CDS features. This approach selects the first matching feature and may not always distinguish between similarly annotated genes.
+- **Remote BLAST searches:** Gene validation depends on NCBI's remote BLAST service. Search duration and returned results may vary.
+- **Software versions:** The Conda environment specifies the required packages, but the environment is not fully version-pinned.
+- **Workflow execution:** The Nextflow implementation supports Slurm execution and process resumption. Its configuration is tailored to the Explorer HPC environment.
 
 ## Data Source
 
-SRA run [SRR1030394](https://www.ncbi.nlm.nih.gov/sra/SRR1030394), *Escherichia coli* K-12 MG1655, paired-end Illumina.
+Sequencing data were obtained from the National Center for Biotechnology Information Sequence Read Archive:
 
-## Software
+- **Organism:** *Escherichia coli* K-12 MG1655
+- **SRA accession:** SRR1030394
+- **Source:** [NCBI Sequence Read Archive](https://www.ncbi.nlm.nih.gov/sra/SRR1030394)
 
-SRA Toolkit, FastQC, Cutadapt, SPAdes, QUAST, Prokka, Biopython and NCBI BLAST, installed via Conda (conda-forge and Bioconda channels).
+## Acknowledgments
+
+This project was developed using publicly available sequencing data and open-source bioinformatics tools, including SRA Toolkit, FastQC, Cutadapt, SPAdes, QUAST, Prokka, Nextflow, and Biopython.
