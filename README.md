@@ -87,7 +87,7 @@ Clone the repository and create the Conda environment:
 
 ```bash
 git clone https://github.com/steven150704/E.Coli-Pipeline.git
-cd Ecoli_Pipeline
+cd E.Coli-Pipeline
 
 conda env create -f environment.yml
 conda activate ecoli-pipeline
@@ -104,7 +104,7 @@ bash scripts/run_pipeline.sh SRR1030394
 python scripts/gene_validation.py SRR1030394
 ```
 
-The Bash pipeline uses eight threads by default. This can be adjusted through the `THREADS` environment variable.
+The Bash pipeline uses eight threads by default. This can be changed with `THREADS` at the top of `run_pipeline.sh`.
 
 A complete run takes approximately one hour, with SPAdes requiring the greatest memory allocation (approximately 5 GB).
 
@@ -113,6 +113,8 @@ A complete run takes approximately one hour, with SPAdes requiring the greatest 
 The Nextflow implementation uses DSL2 to organize the workflow into individual modules. Each module defines a process for a specific analysis stage, while `main.nf` connects the processes into the complete workflow.
 
 The workflow uses Conda for software dependencies and supports execution through the Slurm scheduler on Northeastern's Explorer HPC cluster.
+
+It requires Nextflow (tested with 25.04.6) and the `ecoli-pipeline` Conda environment from step 1, expected at `$HOME/.conda/envs/ecoli-pipeline`.
 
 Run the workflow from the repository root:
 
@@ -129,6 +131,14 @@ nextflow run nextflow/main.nf -profile slurm -resume -ansi-log false
 The default SRA accession and output directory are defined in `nextflow/nextflow.config`. The workflow publishes results under `results/nextflow/`.
 
 Nextflow manages process execution, dependencies, and intermediate files. Successfully completed processes can be reused when a workflow is resumed, avoiding unnecessary reruns of upstream analysis stages.
+
+## Bash vs. Nextflow
+
+| | Bash | Nextflow |
+|---|---|---|
+| Run | Two commands (stages 1-7, then validation) | One command for all stages |
+| Rerun after a failure | Start the script again | `-resume` reuses finished steps |
+| Slurm | Separate batch scripts | Each process is submitted as its own job |
 
 ## Results
 
@@ -228,7 +238,6 @@ The complete BLAST results, including hit descriptions and accession identifiers
 - `results/bash/blast_validation/gene_validation_results.csv`
 - `results/nextflow/blast_validation/gene_validation_results.csv`
 
-Both implementations successfully completed gene validation. The resulting CSV files were compared and found to be identical.
 
 NCBI BLAST requests can take several minutes or longer to complete. The Nextflow `VALIDATE` process is configured to retry once if the process fails.
 
