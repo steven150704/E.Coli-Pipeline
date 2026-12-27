@@ -11,9 +11,31 @@ Two implementations are included:
 
 ## Pipeline Overview
 
-Both implementations follow the same general workflow:
+Both implementations follow the same general analysis stages, but organize some steps differently. The Nextflow workflow runs raw-read FastQC alongside trimming, then runs trimmed-read FastQC alongside assembly. After assembly, QUAST and Prokka run as independent branches; BLASTP validation follows Prokka annotation. The original Bash script runs the stages sequentially.
 
-`SRA download → Read QC → Adapter and quality trimming → Trimmed read QC → Genome assembly → Assembly QC → Genome annotation → BLAST gene validation`
+```mermaid
+flowchart TD
+    A[NCBI SRA download] --> B[Raw-read FastQC]
+    A --> C[Cutadapt trimming]
+    C --> D[Trimmed-read FastQC]
+    C --> E[SPAdes assembly]
+    E --> F[QUAST assembly assessment]
+    E --> G[Prokka genome annotation]
+    G --> H[BLASTP validation of selected proteins]
+```
+
+### Results at a Glance
+
+Results below are from the *E. coli* K-12 MG1655 run (SRR1030394):
+
+| Metric | Result |
+|---|---:|
+| Paired-end read pairs downloaded | 2,720,956 |
+| Read pairs retained after trimming | 2,693,392 (99.0%) |
+| Contigs ≥500 bp | 63 |
+| Assembly N50 | 165,107 bp |
+| Largest contig | 414,105 bp |
+| Annotated CDS | 4,249 |
 
 ### Software and Tools
 
@@ -134,11 +156,16 @@ Nextflow manages process execution, dependencies, and intermediate files. Succes
 
 ## Bash vs. Nextflow
 
-| | Bash | Nextflow |
+| | Bash (original implementation) | Nextflow (DSL2 implementation) |
 |---|---|---|
-| Run | Two commands (stages 1-7, then validation) | One command for all stages |
-| Rerun after a failure | Start the script again | `-resume` reuses finished steps |
-| Slurm | Separate batch scripts | Each process is submitted as its own job |
+| Workflow structure | Shell script runs the analysis stages sequentially | Modular processes connected in `main.nf` |
+| Gene validation | Separate command after the main script | Included as the final workflow process |
+| Execution | Run the script and then validation | One Nextflow command launches the workflow |
+| Slurm execution | Submit the Bash script as a batch job | Nextflow submits individual processes through the Slurm executor |
+| Resuming work | Rerun the script; existing downloads may need to be handled manually | `-resume` can reuse successfully completed processes from the execution cache |
+| Published results | `results/bash/` | `results/nextflow/` |
+
+The two implementations produce separate result directories so their outputs can be inspected independently. In the Nextflow workflow, QUAST and Prokka are independent processes after SPAdes completes; the Bash script executes these stages sequentially.
 
 ## Results
 
@@ -239,7 +266,7 @@ The complete BLAST results, including hit descriptions and accession identifiers
 - `results/nextflow/blast_validation/gene_validation_results.csv`
 
 
-NCBI BLAST requests can take several minutes or longer to complete. The Nextflow `VALIDATE` process is configured to retry once if the process fails.
+NCBI BLAST requests can take several minutes or longer to complete. The Nextflow `VALIDATE` process is configured for one process-level retry if the process exits with a failure. This does not retry an individual BLAST request handled as an exception by the Python script.
 
 ## Implementation Notes and Limitations
 
@@ -248,6 +275,15 @@ NCBI BLAST requests can take several minutes or longer to complete. The Nextflow
 - **Remote BLAST searches:** Gene validation depends on NCBI's remote BLAST service. Search duration and returned results may vary.
 - **Software versions:** The Conda environment specifies the required packages, but the environment is not fully version-pinned.
 - **Workflow execution:** The Nextflow implementation supports Slurm execution and process resumption. Its configuration is tailored to the Explorer HPC environment.
+
+## Future Improvements
+
+Potential next steps for extending the project include:
+
+- Add automated tests for workflow processes and validation-script behavior.
+- Make gene selection more specific than matching annotated product names, and report ambiguous or missing matches explicitly.
+- Expand the workflow to additional bacterial accessions to assess how reliably it handles different input datasets.
+- Improve portability by documenting and testing scheduler and resource settings on HPC systems beyond Explorer.
 
 ## Data Source
 
