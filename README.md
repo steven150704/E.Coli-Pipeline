@@ -1,6 +1,6 @@
 # E. coli Bacterial Genomics Pipeline
 
-An end-to-end bacterial genomics pipeline that downloads public sequencing data from the NCBI Sequence Read Archive (SRA), performs read quality control and trimming, assembles and annotates a bacterial genome, and validates selected annotated genes using NCBI BLASTP.
+An end-to-end bacterial genomics pipeline that downloads public sequencing data from the NCBI Sequence Read Archive (SRA), performs read quality control and trimming, assembles and annotates a bacterial genome, and performs BLASTP sequence similarity searches on selected annotated proteins using NCBI's protein database.
 
 The pipeline was developed using *Escherichia coli* K-12 MG1655 paired-end Illumina sequencing reads (SRA accession **SRR1030394**) and was run on Northeastern University's Explorer high-performance computing (HPC) cluster.
 
@@ -13,6 +13,8 @@ Two implementations are included:
 
 Both implementations follow the same general analysis stages, but organize some steps differently. The Nextflow workflow runs raw-read FastQC alongside trimming, then runs trimmed-read FastQC alongside assembly. After assembly, QUAST and Prokka run as independent branches; BLASTP validation follows Prokka annotation. The original Bash script runs the stages sequentially.
 
+**Nextflow workflow structure**
+
 ```mermaid
 flowchart TD
     A[NCBI SRA download] --> B[Raw-read FastQC]
@@ -21,7 +23,7 @@ flowchart TD
     C --> E[SPAdes assembly]
     E --> F[QUAST assembly assessment]
     E --> G[Prokka genome annotation]
-    G --> H[BLASTP validation of selected proteins]
+    G --> H[BLASTP similarity searches]
 ```
 
 ### Results at a Glance
@@ -264,7 +266,6 @@ The complete BLAST results, including hit descriptions and accession identifiers
 
 - `results/bash/blast_validation/gene_validation_results.csv`
 - `results/nextflow/blast_validation/gene_validation_results.csv`
-
 
 NCBI BLAST requests can take several minutes or longer to complete. The Nextflow `VALIDATE` process is configured for one process-level retry if the process exits with a failure. This does not retry an individual BLAST request handled as an exception by the Python script.
 
